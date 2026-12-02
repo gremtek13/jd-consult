@@ -79,7 +79,9 @@
 <script>
   (() => {
     const c = document.documentElement.classList; c.add('js');
-    const calme = matchMedia('(prefers-reduced-motion: reduce)').matches; if (calme) c.add('calme');
+    /* Le visiteur peut réduire les animations lui-même, au pied de la page : son choix se retient et vaut comme le réglage de son appareil */
+    let voulu = null; try { voulu = localStorage.getItem('jd-animations'); } catch (e) {}
+    const calme = voulu === 'reduites' || matchMedia('(prefers-reduced-motion: reduce)').matches; if (calme) c.add('calme');
     try { if (sessionStorage.getItem('jd-intro')) c.add('sans-intro'); sessionStorage.setItem('jd-intro', '1'); } catch (e) {}
     /* Quand la scène 3D peut tourner, les textes du récit restent épinglés et se relaient ; sinon ils défilent avec la page */
     try {
@@ -119,6 +121,15 @@ body {
 :focus-visible { outline: 2px solid var(--or); outline-offset: 4px; border-radius: 4px; }
 h1, h2, h3, h4, p, ol, ul, figure { margin: 0; }
 p { text-wrap: pretty; }
+h1, h2, h3, h4 { text-wrap: balance; }
+/* Le lien d'évitement : invisible, il paraît au premier appui sur Tab et mène droit au contenu */
+.evitement { position: fixed; left: 16px; top: 16px; z-index: 20; padding: 12px 20px; border-radius: 999px; background: var(--creme); color: var(--nuit); font-size: 0.9375rem; text-decoration: none; transform: translateY(-300%); }
+.evitement:focus-visible { transform: none; }
+[tabindex="-1"]:focus { outline: none; }
+/* Animations réduites, par le réglage de l'appareil ou par le choix du visiteur : plus rien ne bouge de soi-même */
+.calme *, .calme *::before, .calme *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+/* D'une page à l'autre (les mentions légales), un fondu au lieu d'une coupure, là où le navigateur le sait */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
 ol, ul { padding: 0; list-style: none; }
 a { color: inherit; }
 img { display: block; max-width: 100%; height: auto; }
@@ -240,7 +251,7 @@ main, .index-recit { position: relative; z-index: 2; }
 @media (prefers-reduced-motion: no-preference) {
   .js .monte .ligne > span { opacity: 0; transform: scale(0.78); filter: blur(10px); transform-origin: 0 60%; transition: opacity 900ms var(--ease-out), transform 1400ms var(--ease-out), filter 1100ms var(--ease-out); transition-delay: calc(var(--i, 0) * 120ms); }
   .js .monte.vu .ligne > span { opacity: 1; transform: none; filter: none; }
-  .js .apparait { opacity: 0; transform: scale(0.96); filter: blur(4px); transform-origin: 0 50%; transition: opacity 900ms var(--ease-out), transform 1200ms var(--ease-out), filter 900ms var(--ease-out); transition-delay: calc(var(--i, 0) * 90ms + 260ms); }
+  .js .apparait { opacity: 0; transform: translateY(14px); transition: opacity 700ms var(--ease-out), transform 900ms var(--ease-out); transition-delay: calc(var(--i, 0) * 80ms + 120ms); }
   .js .apparait.vu { opacity: 1; transform: none; filter: none; }
 }
 
@@ -296,12 +307,17 @@ main, .index-recit { position: relative; z-index: 2; }
 .index-recit button[aria-current="step"] { color: var(--creme); }
 .index-recit button[aria-current="step"] i { transform: scale(1.6); background: var(--or); }
 @media (hover: hover) and (pointer: fine) { .index-recit button:hover { color: var(--creme); } }
-@media (min-width: 900px) and (max-width: 1199px) { .index-recit button { font-size: 0; gap: 0; padding: 9px 0 9px 16px; } }
+/* « Passer » : qui est venu pour autre chose sort du récit d'un geste */
+.index-recit .passer { justify-self: end; display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; padding: 12px 0 6px; border-top: 1px solid rgba(242, 239, 234, 0.16); font-size: 0.75rem; color: var(--creme-doux); text-decoration: none; transition: color var(--t-hover) ease; }
+.index-recit .passer svg { width: 11px; height: 11px; flex: none; }
+@media (hover: hover) and (pointer: fine) { .index-recit .passer:hover { color: var(--creme); } }
+@media (min-width: 900px) and (max-width: 1199px) { .index-recit button { font-size: 0; gap: 0; padding: 9px 0 9px 16px; } .index-recit .passer { font-size: 0; gap: 0; } }
 @media (max-width: 899px) {
   .index-recit { top: auto; bottom: 0; left: 0; right: 0; transform: none; display: flex; justify-content: center; gap: 0; padding: 10px 8px calc(10px + env(safe-area-inset-bottom)); background: rgba(14, 13, 11, 0.86); }
   .index-recit button { font-size: 0; padding: 0; width: 44px; height: 44px; justify-content: center; }
   .index-recit button i { width: 18px; height: 3px; border-radius: 2px; }
   .index-recit button[aria-current="step"] i { transform: scaleX(1.6); }
+  .index-recit .passer { margin: 0 0 0 6px; padding: 0 4px 0 14px; height: 44px; border-top: 0; border-left: 1px solid rgba(242, 239, 234, 0.16); }
 }
 
 /* ── Pour qui ── */
@@ -331,7 +347,7 @@ main, .index-recit { position: relative; z-index: 2; }
 .pour-qui .description span { font-size: 0.8125rem; color: var(--creme-doux); }
 @media (max-width: 899px) { .pour-qui .contenu { grid-template-columns: 1fr; } }
 
-/* ── Comment je travaille : trois étapes qui défilent à l'horizontale ── */
+/* ── Comment je travaille : trois étapes ── */
 .travail { position: relative; background: var(--nuit); }
 .travail::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 30vh; pointer-events: none; background: linear-gradient(180deg, rgba(14, 13, 11, 0) 0%, rgba(14, 13, 11, 0.6) 55%, var(--nuit) 100%); }
 .sans-3d .travail::before { display: none; }
@@ -346,27 +362,25 @@ main, .index-recit { position: relative; z-index: 2; }
 .etape h3 { font-size: clamp(2.25rem, 1rem + 3vw, 4.25rem); }
 .etape__texte { display: grid; gap: 18px; max-width: 34rem; }
 .etape p { color: var(--creme); }
-.etape__note { font-size: 0.875rem; color: var(--or-clair); display: flex; align-items: center; gap: 12px; }
-.etape__note::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--or); }
-.travail__avance { display: none; }
+.etape__note { font-size: 0.875rem; color: var(--or-clair); display: flex; align-items: flex-start; gap: 12px; }
+.etape__note::before { content: ""; flex: none; width: 7px; height: 7px; margin-top: 0.52em; border-radius: 50%; background: var(--or); }
 .travail__suite { justify-self: start; margin: 0 var(--marge); color: var(--or-clair); }
 @media (prefers-reduced-motion: no-preference) {
   .js .dessin * { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1600ms var(--ease-in-out); }
-  .js .etape.vu .dessin * { stroke-dashoffset: 0; }
-  .js .etape.vu .dessin *:nth-child(n+3) { transition-delay: 250ms; }
-  .js .etape.vu .dessin *:nth-child(n+6) { transition-delay: 450ms; }
+  .js .etape.vu .dessin * { stroke-dashoffset: 0; transition-delay: var(--retard, 0ms); }
+  .js .etape.vu .dessin *:nth-child(n+3) { transition-delay: calc(250ms + var(--retard, 0ms)); }
+  .js .etape.vu .dessin *:nth-child(n+6) { transition-delay: calc(450ms + var(--retard, 0ms)); }
 }
+/* Sur grand écran, les trois temps se lisent côte à côte, numérotés ; la page défile normalement, rien n'est retenu */
 @media (min-width: 900px) {
-  .horizontal .travail { height: 385vh; }
-  .horizontal .travail__colle { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; align-content: center; padding: 0; grid-template-columns: minmax(0, 100vw); gap: clamp(48px, 8vh, 96px); }
-  .horizontal .travail__piste { display: flex; gap: 0; padding: 0; width: max-content; will-change: transform; }
-  .horizontal .etape { width: 78vw; padding: 0 var(--marge); grid-template-columns: auto 1fr; gap: clamp(40px, 5vw, 96px); align-items: center; }
-.horizontal .dessin { width: clamp(220px, 22vw, 340px); }
-.horizontal .etape h3 { font-size: clamp(3rem, 1rem + 4vw, 5.75rem); }
-.horizontal .etape p { font-size: clamp(1.125rem, 1rem + 0.45vw, 1.375rem); line-height: 1.45; max-width: 36ch; }
-.horizontal .etape__texte { max-width: 40rem; gap: 24px; }
-  .horizontal .travail__avance { display: block; margin: 0 var(--marge); height: 2px; background: rgba(242, 239, 234, 0.14); border-radius: 1px; }
-  .horizontal .travail__avance i { display: block; height: 100%; background: var(--or); transform-origin: left; transform: scaleX(0); border-radius: 1px; }
+  .travail__piste { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 3.6vw, 64px); counter-reset: temps; }
+  .etape { counter-increment: temps; gap: clamp(22px, 3vh, 36px); padding-top: clamp(26px, 3vw, 44px); border-top: 1px solid rgba(242, 239, 234, 0.16); }
+  .etape::before { content: counter(temps, decimal-leading-zero); font-size: 0.875rem; letter-spacing: 0.04em; color: var(--or-clair); font-variant-numeric: tabular-nums; }
+  .etape:nth-child(2) { --retard: 140ms; }
+  .etape:nth-child(3) { --retard: 280ms; }
+  .dessin { width: clamp(120px, 11vw, 170px); }
+  .etape h3 { font-size: clamp(2.125rem, 0.9rem + 2.1vw, 3.5rem); }
+  .etape__texte { gap: 16px; }
 }
 
 /* ── Qui je suis ── */
@@ -425,15 +439,19 @@ main, .index-recit { position: relative; z-index: 2; }
 .appel--grand .appel__rond svg { width: 17px; height: 17px; }
 @media (hover: hover) and (pointer: fine) { .appel--grand:hover .appel__rond svg { transform: none; } }
 .pied-page { position: relative; z-index: 2; background: var(--nuit-2); padding: 0 var(--marge) 28px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 32px; font-size: 0.8125rem; color: var(--creme-doux); }
-.pied-page__liens { display: flex; gap: clamp(20px, 3vw, 40px); }
-.pied-page a { display: inline-flex; align-items: center; gap: 8px; padding: 12px 0; color: inherit; text-decoration: none; transition: color var(--t-hover) ease; }
+.pied-page__liens { display: flex; flex-wrap: wrap; gap: 0 clamp(20px, 3vw, 40px); }
+.pied-page a, .pied-page .animations { display: inline-flex; align-items: center; gap: 8px; padding: 12px 0; color: inherit; text-decoration: none; transition: color var(--t-hover) ease; }
+.pied-page .animations { font: inherit; background: none; border: 0; cursor: pointer; }
+.pied-page .animations[hidden] { display: none; }
+.pied-page a, .pied-page .animations { white-space: nowrap; }
 .pied-page a svg { width: 12px; height: 12px; transition: transform 360ms var(--ease-out); }
-@media (hover: hover) and (pointer: fine) { .pied-page a:hover { color: var(--creme); } .pied-page a:hover svg { transform: translateY(-3px); } }
+@media (hover: hover) and (pointer: fine) { .pied-page a:hover, .pied-page .animations:hover { color: var(--creme); } .pied-page a:hover svg { transform: translateY(-3px); } }
 
 .capture .barre, .capture main, .capture .pied-page, .capture .index-recit, .capture .voile-scene { display: none !important; }
 </style>
 </head>
 <body>
+<a class="evitement" href="#accueil">Aller au contenu</a>
 
 
 
@@ -458,6 +476,7 @@ main, .index-recit { position: relative; z-index: 2; }
   <button type="button">Intégrer<i></i></button>
   <button type="button">Créer<i></i></button>
   <button type="button">Le résultat<i></i></button>
+  <a class="passer" href="#methode" aria-label="Passer le récit et aller à la méthode">Passer<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2v11M4 9l4 4 4-4"/></svg></a>
 </nav>
 
 <main>
@@ -467,7 +486,7 @@ main, .index-recit { position: relative; z-index: 2; }
       <span class="indice"><i></i>Faites défiler</span>
     </div>
   </section>
-  <section class="ouverture" id="accueil" aria-labelledby="titre">
+  <section class="ouverture" id="accueil" aria-labelledby="titre" tabindex="-1">
     <h1 class="serif monte" id="titre"><span class="ligne"><span>Des outils faits</span></span><span class="ligne" style="--i:1"><span>pour votre équipe.</span></span></h1>
     <div class="pied">
       <p class="chapeau apparait">Conseil en transformation digitale pour les TPE et PME, à Marseille. J’intègre les outils qui existent, je crée sur mesure ceux qui manquent.</p>
@@ -567,7 +586,6 @@ main, .index-recit { position: relative; z-index: 2; }
           </div>
         </li>
       </ol>
-      <div class="travail__avance" aria-hidden="true"><i></i></div>
       <a class="lien-fleche travail__suite" href="#contact">Commencer par un premier échange <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
     </div>
   </section>
@@ -646,6 +664,7 @@ main, .index-recit { position: relative; z-index: 2; }
 <footer class="pied-page">
   <span>© <span data-annee>2026</span> JD Consult · Marseille</span>
   <span class="pied-page__liens">
+    <button type="button" class="animations" hidden></button>
     <a href="mentions-legales.html">Mentions légales</a>
     <a href="#haut">Haut de page <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 14V3M4 7l4-4 4 4"/></svg></a>
   </span>
@@ -675,6 +694,19 @@ const amortir = (e, cible, temps, vmax, dt) => {
   return suite;
 };
 
+/* ── Le visiteur règle lui-même les animations. Quand son appareil les réduit déjà, il n'y a rien à offrir. ── */
+{
+  const reglage = $('.animations');
+  let voulu = null; try { voulu = localStorage.getItem('jd-animations'); } catch (e) {}
+  if (reglage && (voulu === 'reduites' || !matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    reglage.hidden = false; reglage.textContent = calme ? 'Rétablir les animations' : 'Réduire les animations';
+    reglage.addEventListener('click', () => {
+      try { if (calme) localStorage.removeItem('jd-animations'); else localStorage.setItem('jd-animations', 'reduites'); } catch (e) {}
+      location.reload();
+    });
+  }
+}
+
 /* ── Entrées des textes : une fois, quand ils arrivent à l'écran ── */
 const aObserver = $$('.monte, .apparait, .etape');
 if ('IntersectionObserver' in window && !capture) {
@@ -684,8 +716,8 @@ if ('IntersectionObserver' in window && !capture) {
 
 /* ── Ce que la page sait d'elle-même. Mesuré une fois, puis à chaque vrai redimensionnement : jamais pendant le
    défilement, où lire une position oblige le navigateur à tout recalculer. ── */
-const seuil = $('.seuil__logo'), barre = $('.barre'), recit = $('.recit'), travail = $('.travail'), piste = $('.travail__piste');
-const avance = $('.travail__avance i'), etapes = $$('.etape'), pourQui = $('.pour-qui'), chapitres = $$('.recit .chapitre');
+const seuil = $('.seuil__logo'), barre = $('.barre'), recit = $('.recit'), travail = $('.travail');
+const pourQui = $('.pour-qui'), chapitres = $$('.recit .chapitre');
 const M = { l: innerWidth, h: innerHeight, ancres: [] };
 const apresMesure = [];
 let aMesurer = true;
@@ -694,8 +726,7 @@ function mesurer() {
   M.l = innerWidth; M.h = innerHeight;
   M.recit = haut(recit);
   M.ancres = chapitres.map((c) => haut(c) + c.offsetHeight * 0.33 - M.h * 0.15);
-  M.travail = haut(travail); M.travailCourse = travail.offsetHeight - M.h;
-  M.decalage = Math.max(0, piste.scrollWidth - M.l);
+  M.travail = haut(travail);
   M.pourQui = haut(pourQui); M.pourQuiCourse = pourQui.offsetHeight - M.h;
   /* Sur téléphone, la scène se loge sous le texte du récit : il lui faut le bas du texte le plus long (compté depuis
      le haut de l'écran, là où les textes sont épinglés) et la hauteur de la barre des chapitres, en bas. Ces mesures
@@ -732,7 +763,11 @@ const aller = (cible, duree = 1.4) => {
 $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
   const cible = $(a.getAttribute('href'));
   /* Le lien vers le récit arrive là où son premier texte est en place, pas au bord de la section */
-  if (cible) { e.preventDefault(); aller(cible === recit && epingle() ? M.ancres[0] + 2 : cible); }
+  if (cible) {
+    e.preventDefault(); aller(cible === recit && epingle() ? M.ancres[0] + 2 : cible);
+    /* le lien d'évitement emmène aussi le clavier : la touche Tab suivante part du contenu, pas du haut de la page */
+    if (a.classList.contains('evitement')) cible.focus({ preventScroll: true });
+  }
 }));
 
 /* ── Le récit : où l'on en est, de 0 (le constat) à 4 (le résultat). Le défilement donne la cible ; l'état la rejoint
@@ -807,11 +842,8 @@ const choisir = (i) => {
 };
 metiers.forEach((b, i) => b.addEventListener('click', () => aller(M.pourQui + M.pourQuiCourse * (i + 0.5) / metiers.length, 1.2)));
 
-/* ── Au défilement : le logo s'enfonce, la barre arrive, la méthode glisse, « Pour qui » avance ── */
-const horizontal = matchMedia('(min-width: 900px)');
-const reglerTravail = () => { racine.classList.toggle('horizontal', horizontal.matches && !calme); piste.style.transform = ''; aMesurer = true; };
-reglerTravail(); horizontal.addEventListener('change', reglerTravail);
-let yPrec = scrollY, seuilEcrit = -1, pisteEcrite = -1;
+/* ── Au défilement : le logo s'enfonce, la barre arrive, « Pour qui » avance ── */
+let yPrec = scrollY, seuilEcrit = -1;
 barre.classList.toggle('entree', scrollY < innerHeight * 0.5);
 function auDefilement(y) {
   const h = M.h;
@@ -830,18 +862,6 @@ function auDefilement(y) {
   if (y > yPrec + 4 && y > h) barre.classList.add('cachee');
   else if (y < yPrec - 4) barre.classList.remove('cachee');
   yPrec = y;
-
-  if (racine.classList.contains('horizontal')) {
-    /* Un temps d'arrêt au début et à la fin : la première étape se lit avant de partir, la dernière reste */
-    const q = borne((borne((y - M.travail) / M.travailCourse) - 0.05) / 0.9);
-    const x = Math.round(q * M.decalage * 10) / 10;
-    if (x !== pisteEcrite) {
-      pisteEcrite = x;
-      piste.style.transform = `translate3d(${-x}px, 0, 0)`;
-      avance.style.transform = `scaleX(${q.toFixed(4)})`;
-      etapes.forEach((el, k) => { if (q > k / etapes.length - 0.12) el.classList.add('vu'); });
-    }
-  }
 
   /* Les photos de « Pour qui » se décodent avant d'arriver à l'écran : le premier fondu ne saccade pas */
   if (!photosPretes && y > M.pourQui - h * 2.5) {

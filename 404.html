@@ -16,6 +16,7 @@
 @font-face { font-family: "Geist"; src: url(/assets/fonts/geist.woff2) format("woff2"); font-weight: 300 600; font-display: swap; }
 :root { --nuit: #0e0d0b; --creme: #f2efea; --creme-doux: #aaa7a1; --or: #b8964f; --marge: clamp(20px, 4.4vw, 72px); --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
 *, *::before, *::after { box-sizing: border-box; }
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
 html { -webkit-text-size-adjust: 100%; background: var(--nuit); color-scheme: dark; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; min-height: 100vh; min-height: 100svh; display: grid; grid-template-rows: auto 1fr; background: var(--nuit); color: var(--creme); font-family: "Geist", system-ui, sans-serif; font-weight: 350; line-height: 1.55; -webkit-font-smoothing: antialiased; }
 :focus-visible { outline: 2px solid var(--or); outline-offset: 4px; border-radius: 4px; }
